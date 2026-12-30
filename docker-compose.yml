@@ -3,6 +3,8 @@
 # 访问：http://localhost:8081
 # 说明：8081/8082 避开本机已占用的 80/8080/3306；MySQL 不对外暴露端口
 
+name: grade-management
+
 services:
   # ---------- 数据库：首次启动自动执行 schema.sql + data.sql ----------
   mysql:

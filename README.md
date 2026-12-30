@@ -163,3 +163,19 @@ docker compose up -d --build         # 修改源码后重新构建并启动
 ```
 
 > 数据卷 `mysql-data` 已存在时，初始化脚本不会重复执行；若演示过程中改动了数据，用 `docker compose down -v` 可恢复到原始测试数据。
+
+### 9.6 国内网络加速（构建慢/拉取超时时看这里）
+
+首次构建有两处跨境网络开销，均已做优化：
+
+**① Maven 依赖**：`grade-backend/docker-settings.xml` 配置了阿里云公共仓库镜像，构建阶段拷贝到容器内 `/root/.m2/settings.xml`，只作用于镜像构建，不污染宿主机全局 Maven 配置。实测直连 Maven 中央仓库会长时间卡住，换用该镜像后依赖下载稳定在百 kB/s 量级。
+
+**② Docker Hub 基础镜像**：若 `docker pull` 报 `i/o timeout` 或 `TLS handshake timeout`，在 Docker Desktop → Settings → Docker Engine 的 `daemon.json` 中加入镜像加速器后重启：
+
+```json
+{
+  "registry-mirrors": ["https://docker.1panel.live", "https://docker.m.daocloud.io"]
+}
+```
+
+**③ 中文路径**：Compose 默认用当前目录名作项目名，若项目放在中文目录下会报 `project name must not be empty`。本项目已在 `docker-compose.yml` 顶部显式声明 `name: grade-management`，规避该问题。

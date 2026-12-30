@@ -6,6 +6,8 @@
 -- 统一演示口令：grade（管理员账号 admin，教师为工号，学生为学号）
 -- =============================================================
 USE grade_management;
+-- 与 schema.sql 一致，强制 utf8mb4 连接字符集，保证中文正确入库
+SET NAMES utf8mb4;
 SET FOREIGN_KEY_CHECKS = 0;
 
 INSERT INTO `major` (`id`,`major_code`,`major_name`,`department`,`duration_years`,`intro`) VALUES

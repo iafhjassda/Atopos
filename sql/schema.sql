@@ -4,6 +4,10 @@
 -- 执行方式：mysql -uroot -p < schema.sql
 -- =============================================================
 
+-- 强制连接字符集为 utf8mb4，避免客户端默认 latin1 导致中文双重编码
+-- （Docker 官方 MySQL 镜像初始化时不指定客户端字符集，必须显式声明）
+SET NAMES utf8mb4;
+
 DROP DATABASE IF EXISTS grade_management;
 CREATE DATABASE grade_management DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE grade_management;
