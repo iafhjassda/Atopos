@@ -110,4 +110,56 @@ npm run dev
 ## 八、说明
 
 - 源代码压缩包不含 `target`、`node_modules`、`dist` 等构建产物。
-- Docker 部署、Github 上传与 AI 使用说明/对话记录按要求后续补充。
+- 源代码已上传 GitHub；AI 使用说明与对话记录按要求后续补充。
+
+## 九、Docker 部署（推荐演示方式）
+
+### 9.1 环境要求
+
+Docker Engine / Docker Desktop 24+，且自带 Compose V2（命令为 `docker compose`，非旧版 `docker-compose`）。首次构建需要联网拉取基础镜像并下载 Maven/npm 依赖。
+
+### 9.2 一键启动
+
+在项目根目录（`docker-compose.yml` 所在目录）执行：
+
+```bash
+docker compose up -d --build
+```
+
+Compose 会依次完成：拉取 `mysql:8.0` 并**自动执行** `sql/schema.sql` 与 `sql/data.sql` 初始化全量测试数据 → 多阶段构建后端 jar → 多阶段构建前端产物并由 Nginx 托管 → 健康检查通过后启动前端。
+
+首次构建约需数分钟（取决于网速），可用 `docker compose logs -f backend` 观察启动日志。
+
+### 9.3 访问方式
+
+| 地址 | 用途 |
+|---|---|
+| **http://localhost:8081** | 系统入口（前端页面，演示用这个） |
+| http://localhost:8082/api | 后端接口（调试用，可选） |
+
+前端 `/api` 请求由 Nginx **同源反向代理**到后端容器，因此不存在跨域问题，浏览器无需额外配置。演示账号与本地运行方式完全一致：管理员 `admin` / 教师 `T2020004` / 学生 `2023010101`，口令统一 `grade`。
+
+> 端口选择说明：本机常见的 80、8080、3306 常被占用，故前端映射到 **8081**、后端映射到 **8082**，MySQL **不对外暴露端口**（仅容器网络内 `mysql:3306` 可访问）。如端口冲突，修改 `docker-compose.yml` 中 `ports` 左侧宿主机端口即可。
+
+### 9.4 服务组成
+
+| 服务 | 镜像 / 构建 | 职责 |
+|---|---|---|
+| `mysql` | `mysql:8.0` | 数据持久化（命名卷 `mysql-data`），utf8mb4 字符集，首次启动导入 600 条成绩记录 |
+| `backend` | `grade-backend/Dockerfile` | Maven 3.9 + JDK 17 多阶段构建，运行 `eclipse-temurin:17-jre` |
+| `frontend` | `grade-frontend/Dockerfile` | Node 22 构建 Vue 3，产物交 `nginx:1.27-alpine`，`nginx.conf` 处理 history 路由与 `/api` 反代 |
+
+`application.yml` 中数据库连接使用 `${MYSQL_HOST:localhost}` 等**带默认值的环境变量**：本地开发不设任何变量仍连 `localhost:3306`，容器环境由 Compose 注入 `MYSQL_HOST=mysql`，同一份配置两处通用。`depends_on` 配合 `healthcheck` 保证「数据库就绪 → 后端就绪 → 前端启动」的顺序。
+
+### 9.5 常用运维命令
+
+```bash
+docker compose ps                    # 查看服务状态与健康检查
+docker compose logs -f backend       # 跟踪后端日志
+docker compose restart backend       # 重启后端
+docker compose down                  # 停止并移除容器（保留数据卷）
+docker compose down -v               # 连数据卷一起删除，下次启动重新导入测试数据
+docker compose up -d --build         # 修改源码后重新构建并启动
+```
+
+> 数据卷 `mysql-data` 已存在时，初始化脚本不会重复执行；若演示过程中改动了数据，用 `docker compose down -v` 可恢复到原始测试数据。
